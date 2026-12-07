@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>בין הכיסאות – מסך מנחה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@500;600;700&display=swap">
+<style>
+  :root { --ink:#15203B; --paper:#F5F1E8; --card:#FFFDF8; --line:#DDD6C6; --body:#3E4558; --muted:#6A7085; --coral:#E0552F; --coral-light:#F07A55; --coral-text:#C2441F; --pink:#FBE3DA; --panel-soft:#B9BED0; --panel-text:#E9E4D8; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:#0E1528; overflow:hidden; font-family:'Assistant', 'DejaVu Sans', Arial, sans-serif; color:var(--body); }
+  .viewport { position:fixed; inset:0; overflow:hidden; }
+  .stage { width:1920px; height:1080px; position:absolute; left:50%; top:50%; transform-origin:center center; overflow:hidden; background:var(--paper); }
+  .slide { position:absolute; inset:0; opacity:0; visibility:hidden; transition:opacity .45s ease, visibility .45s; }
+  .slide.on { opacity:1; visibility:visible; }
+  .rubik { font-family:'Rubik', 'DejaVu Sans', Arial, sans-serif; }
+
+  /* shared */
+  .eyebrow { font-size:30px; font-weight:700; letter-spacing:1px; color:var(--coral-text); }
+  .dark { background:var(--ink); color:var(--paper); }
+  .dark .eyebrow { color:var(--coral-light); }
+  .pill { display:inline-flex; align-items:center; gap:12px; background:var(--card); border:2px solid var(--line); border-radius:999px; padding:10px 26px; font-size:28px; font-weight:600; color:var(--ink); }
+
+  /* intro */
+  .intro { padding:120px 140px; display:flex; flex-direction:column; gap:28px; }
+  .intro h1 { font-family:'Rubik', 'DejaVu Sans', sans-serif; font-size:120px; line-height:1.05; font-weight:700; color:var(--paper); max-width:1500px; }
+  .intro .sub { font-size:52px; line-height:1.3; color:var(--panel-text); max-width:1400px; }
+  .intro .places { display:flex; gap:24px; margin-top:auto; }
+  .intro .places div { flex:1; border:2px solid rgba(255,255,255,.14); border-radius:24px; padding:28px 32px; display:flex; align-items:center; gap:22px; }
+  .intro .places b { font-family:'Rubik', sans-serif; font-size:72px; color:var(--coral-light); line-height:1; }
+  .intro .places span { font-size:32px; color:var(--panel-text); line-height:1.25; }
+
+  /* activity layout */
+  .act { display:flex; flex-direction:row; height:100%; }
+  .act .main { flex:1; padding:80px 96px 72px; display:flex; flex-direction:column; gap:28px; min-width:0; }
+  .act .side { width:470px; background:var(--ink); color:var(--paper); padding:72px 56px; display:flex; flex-direction:column; align-items:center; gap:26px; text-align:center; }
+  .act h2 { font-family:'Rubik', 'DejaVu Sans', sans-serif; font-size:64px; line-height:1.15; font-weight:700; color:var(--ink); }
+  .qrbox { background:var(--card); border-radius:28px; padding:22px; width:340px; height:340px; display:grid; place-items:center; }
+  .qrbox svg, .qrbox img { width:100%; height:100%; display:block; }
+  .side .join { font-size:30px; font-weight:700; color:var(--paper); line-height:1.25; }
+  .side .url { font-size:24px; color:var(--panel-soft); direction:ltr; word-break:break-all; }
+  .side .counter { margin-top:auto; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .side .counter b { font-family:'Rubik', sans-serif; font-size:120px; line-height:1; color:var(--coral-light); }
+  .side .counter span { font-size:28px; color:var(--panel-text); }
+
+  /* word cloud */
+  .cloud { flex:1; min-height:0; background:var(--card); border:2px solid var(--line); border-radius:32px; padding:40px; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:14px 34px; overflow:hidden; position:relative; }
+  .cloud .empty { color:var(--muted); font-size:34px; font-weight:600; }
+  .w { font-family:'Rubik', 'DejaVu Sans', sans-serif; font-weight:600; line-height:1.1; cursor:pointer; border-radius:14px; padding:2px 8px; transition:font-size .5s ease, background .2s; white-space:normal; text-align:center; }
+  .w:hover { background:rgba(224,85,47,.08); }
+  .w sup { font-size:.42em; color:var(--muted); margin-inline-start:4px; font-weight:700; }
+  .w.pop { animation:pop .6s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { from { transform:scale(.3); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+  /* categories */
+  .cats3 { flex:1; min-height:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; }
+  .catcol { background:var(--card); border:2px solid var(--line); border-top:10px solid var(--coral); border-radius:28px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .catcol h3 { font-family:'Rubik', sans-serif; font-size:34px; font-weight:700; color:var(--ink); padding:24px 28px 8px; display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+  .catcol h3 small { font-size:26px; color:var(--muted); font-weight:600; }
+  .catcol .cloud { border:0; border-radius:0; background:transparent; padding:16px 24px 24px; gap:10px 22px; align-content:flex-start; }
+  .catcol:nth-child(2) { border-top-color:#4A5A8C; }
+  .catcol:nth-child(3) { border-top-color:#8A9A5B; }
+
+  /* email scene */
+  .mailwrap { position:absolute; transition:all .9s cubic-bezier(.6,0,.2,1); }
+  .mail { width:100%; background:var(--card); border-radius:28px; box-shadow:0 30px 80px rgba(21,32,59,.25); overflow:hidden; border:2px solid var(--line); }
+  .mail .top { background:var(--ink); color:var(--paper); padding:22px 32px; display:flex; align-items:center; gap:18px; }
+  .mail .av { width:64px; height:64px; border-radius:50%; background:var(--coral); color:var(--ink); display:grid; place-items:center; font-family:'Rubik', sans-serif; font-weight:700; font-size:30px; flex:none; }
+  .mail .from b { display:block; font-size:30px; }
+  .mail .from span { font-size:24px; color:var(--panel-soft); }
+  .mail .new { margin-inline-start:auto; background:var(--coral-light); color:var(--ink); border-radius:999px; padding:6px 18px; font-weight:700; font-size:22px; }
+  .mail .subj { padding:22px 32px 0; font-family:'Rubik', sans-serif; font-weight:700; font-size:32px; color:var(--ink); }
+  .mail .body { padding:14px 32px 32px; font-size:40px; line-height:1.45; color:var(--ink); min-height:220px; }
+  .mail .body .caret { display:inline-block; width:3px; height:1em; background:var(--coral); vertical-align:-0.12em; animation:blink 1s steps(1) infinite; margin-inline-start:2px; }
+  @keyframes blink { 50% { opacity:0 } }
+  .s4 .mailwrap { left:420px; top:250px; width:1080px; opacity:0; transform:translateY(120px) scale(.9); }
+  .s4.play .mailwrap { opacity:1; transform:none; }
+  .s4.phase2 .mailwrap { left:40px; top:40px; width:590px; transform:scale(1); }
+  .s4.phase2 .mail .body { font-size:26px; min-height:0; padding-bottom:22px; }
+  .s4.phase2 .mail .subj { font-size:24px; }
+  .s4.phase2 .mail .av { width:46px; height:46px; font-size:22px; }
+  .s4.phase2 .mail .from b { font-size:24px; } .s4.phase2 .mail .from span { font-size:20px; }
+  .s4 .qdrop { position:absolute; right:80px; left:690px; top:60px; transform:translateY(-420px); opacity:0; transition:all .8s cubic-bezier(.3,1.3,.5,1); }
+  .s4.phase2 .qdrop { transform:none; opacity:1; }
+  .s4 .qdrop h2 { font-family:'Rubik', sans-serif; font-size:58px; line-height:1.15; color:var(--ink); font-weight:700; }
+  .s4 .bottom { position:absolute; left:80px; right:80px; top:360px; bottom:60px; display:flex; gap:28px; opacity:0; transform:translateY(40px); transition:all .7s ease .3s; }
+  .s4.phase2 .bottom { opacity:1; transform:none; }
+  .s4 .bottom .mini { width:300px; background:var(--ink); border-radius:28px; color:var(--paper); padding:28px; display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; }
+  .s4 .bottom .mini .qrbox { width:244px; height:244px; padding:14px; border-radius:20px; }
+  .s4 .bottom .mini .join { font-size:26px; font-weight:700; }
+  .s4 .bottom .mini b { font-family:'Rubik', sans-serif; font-size:80px; color:var(--coral-light); line-height:1; margin-top:auto; }
+  .s4 .bottom .mini span { font-size:24px; color:var(--panel-text); }
+  .s4 .hint { position:absolute; bottom:40px; left:0; right:0; text-align:center; font-size:26px; color:var(--muted); transition:opacity .4s; }
+  .s4.phase2 .hint { opacity:0; }
+
+  /* scenario */
+  .story { background:var(--ink); color:var(--paper); border-radius:28px; padding:36px 44px; display:flex; gap:28px; align-items:flex-start; }
+  .story .ic { width:84px; height:84px; border-radius:50%; background:var(--coral); flex:none; display:grid; place-items:center; }
+  .story p { font-size:36px; line-height:1.45; color:var(--paper); }
+
+  /* conclusion + falling ball */
+  .concl { padding:110px 140px 0; display:flex; flex-direction:column; gap:26px; height:100%; }
+  .concl h2 { font-family:'Rubik', 'DejaVu Sans', sans-serif; font-size:92px; line-height:1.1; font-weight:700; color:var(--ink); max-width:1640px; }
+  .concl .sub { font-size:46px; line-height:1.35; color:var(--body); max-width:1500px; }
+  .concl .stat { align-self:flex-start; }
+  .scene { position:relative; width:1000px; height:460px; margin:auto auto 0; flex:none; }
+  .scene .floor { position:absolute; left:-200px; right:-200px; bottom:20px; height:4px; background:var(--line); border-radius:2px; }
+  .scene .chair { position:absolute; bottom:24px; width:260px; height:330px; }
+  .scene .chair.r { right:60px; } .scene .chair.l { left:60px; transform:scaleX(-1); }
+  .scene .ball { position:absolute; width:76px; height:76px; border-radius:50%; right:150px; bottom:240px;
+    background:radial-gradient(circle at 35% 30%, #F9A07F 0 18%, var(--coral) 55%, #B9411F 100%); box-shadow:0 6px 0 rgba(0,0,0,.08); }
+  .scene .shadow { position:absolute; width:90px; height:16px; border-radius:50%; background:rgba(21,32,59,.18); left:375px; bottom:14px; opacity:0; }
+  .scene .q { position:absolute; left:395px; bottom:150px; font-family:'Rubik', sans-serif; font-weight:700; font-size:90px; color:var(--coral-text); opacity:0; }
+  .play .scene .ball { animation:fall 2.8s cubic-bezier(.45,0,.55,1) .6s both; }
+  .play .scene .shadow { animation:shadow 2.8s linear .6s both; }
+  .play .scene .q { animation:qmark .8s ease 3.4s both; }
+  @keyframes fall {
+    0%   { transform:translate(0,0) rotate(0); }
+    32%  { transform:translate(-170px,0) rotate(-250deg); animation-timing-function:cubic-bezier(.5,0,1,.6); }
+    50%  { transform:translate(-300px,216px) rotate(-400deg); animation-timing-function:cubic-bezier(0,.4,.5,1); }
+    62%  { transform:translate(-336px,120px) rotate(-460deg); animation-timing-function:cubic-bezier(.5,0,1,.6); }
+    74%  { transform:translate(-360px,216px) rotate(-520deg); animation-timing-function:cubic-bezier(0,.4,.5,1); }
+    82%  { transform:translate(-372px,176px) rotate(-545deg); animation-timing-function:cubic-bezier(.5,0,1,.6); }
+    90%  { transform:translate(-380px,216px) rotate(-565deg); }
+    100% { transform:translate(-392px,216px) rotate(-590deg); }
+  }
+  @keyframes shadow { 0%,40% { opacity:0; transform:scale(.4); } 50%,100% { opacity:1; transform:scale(1); } }
+  @keyframes qmark { from { opacity:0; transform:translateY(30px) rotate(-8deg); } to { opacity:1; transform:none; } }
+
+  /* toolbar */
+  .tools { position:fixed; left:16px; bottom:16px; display:flex; gap:8px; align-items:center; z-index:10; opacity:.18; transition:opacity .25s; direction:rtl; }
+  .tools:hover, .tools:focus-within { opacity:1; }
+  .tools button { appearance:none; border:0; background:rgba(255,255,255,.95); color:var(--ink); border-radius:10px; padding:9px 14px; font:600 15px 'Assistant', Arial, sans-serif; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  .tools .tag { background:var(--coral-light); color:var(--ink); border-radius:10px; padding:9px 12px; font:700 14px 'Assistant', Arial, sans-serif; }
+  .tools .pos { color:#fff; font:600 15px 'Assistant', Arial, sans-serif; padding:0 6px; }
+
+  /* word menu + dialogs */
+  .menu { position:fixed; z-index:20; background:#fff; border-radius:12px; box-shadow:0 12px 40px rgba(0,0,0,.3); padding:6px; display:flex; flex-direction:column; min-width:220px; direction:rtl; }
+  .menu button { appearance:none; border:0; background:none; text-align:right; padding:10px 14px; border-radius:8px; font:600 16px 'Assistant', Arial, sans-serif; color:var(--ink); cursor:pointer; }
+  .menu button:hover { background:var(--paper); }
+  .menu .t { padding:8px 14px 6px; font-size:13px; color:var(--muted); }
+  .modal { position:fixed; inset:0; background:rgba(14,21,40,.6); display:grid; place-items:center; z-index:30; direction:rtl; }
+  .modal .box { background:#fff; border-radius:18px; padding:28px; width:min(420px, 92vw); display:flex; flex-direction:column; gap:14px; font-family:'Assistant', Arial, sans-serif; }
+  .modal h3 { font-family:'Rubik', sans-serif; font-size:22px; color:var(--ink); }
+  .modal p { font-size:16px; color:var(--body); line-height:1.4; }
+  .modal input { border:2px solid var(--line); border-radius:10px; padding:12px; font-size:20px; text-align:center; letter-spacing:4px; }
+  .modal .btns { display:flex; gap:10px; }
+  .modal button { flex:1; appearance:none; border:0; border-radius:10px; padding:12px; font:700 16px 'Assistant', Arial, sans-serif; cursor:pointer; background:var(--paper); color:var(--ink); }
+  .modal button.primary { background:var(--coral); }
+  .modal .err { color:var(--coral-text); font-size:15px; min-height:18px; }
+  [hidden] { display:none !important; }
+  @media (prefers-reduced-motion: reduce) { .play .scene .ball, .play .scene .shadow, .play .scene .q, .w.pop { animation-duration:.01s !important; animation-delay:0s !important; } }
+</style>
+</head>
+<body>
+<div class="viewport"><div class="stage" id="stage">
+
+  <!-- 1. פתיחה -->
+  <section class="slide dark" data-n="1">
+    <div class="intro">
+      <p class="eyebrow">בין הכיסאות</p>
+      <h1>3 מקומות שבהם הכדור יכול ליפול</h1>
+      <p class="sub">ונער/ה או צעיר/ה יכולים ליפול בין הכיסאות</p>
+      <div class="places">
+        <div><b>1</b><span>לא יודעים אילו מענים יש</span></div>
+        <div><b>2</b><span>אין דרך אחת להפנות</span></div>
+        <div><b>3</b><span>לא יודעים מי איש/ת הקשר</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. שאלה 1 -->
+  <section class="slide" data-n="2" data-activity="1">
+    <div class="act">
+      <div class="main">
+        <p class="eyebrow">מקום 1 מתוך 3</p>
+        <h2 class="rubik">איזה מענה קיים אצלכם ביחידה, שאתם חושבים שלא כולם כאן מכירים?</h2>
+        <div class="cloud" data-cloud="1"></div>
+      </div>
+      <aside class="side">
+        <div class="qrbox" data-qr></div>
+        <p class="join">סורקים ועונים מהטלפון</p>
+        <p class="url" data-url></p>
+        <div class="counter"><b data-count="1">0</b><span>תשובות</span></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 3. מסקנה 1 -->
+  <section class="slide" data-n="3" data-scene>
+    <div class="concl">
+      <p class="eyebrow">מקום 1 מתוך 3</p>
+      <h2>אנחנו לא תמיד יודעים אילו מענים יש – ויש המון</h2>
+      <p class="pill stat" data-stat hidden></p>
+      <div class="scene" data-ballscene></div>
+    </div>
+  </section>
+
+  <!-- 4. מייל + שאלה 2 -->
+  <section class="slide s4" data-n="4" data-activity="2">
+    <div class="mailwrap">
+      <div class="mail">
+        <div class="top"><div class="av">ר</div><div class="from"><b>רכז/ת בית ספר</b><span>אל: קידום נוער וצעירים</span></div><span class="new">מייל חדש</span></div>
+        <p class="subj">נער שצריך עזרה</p>
+        <p class="body"><span data-type></span><span class="caret"></span></p>
+      </div>
+    </div>
+    <div class="qdrop">
+      <p class="eyebrow">מקום 2 מתוך 3</p>
+      <h2>מה אתם חייבים לדעת כדי להתחיל לטפל בהפניה? ומה אפשר להשאיר לשיחת האינטייק?</h2>
+    </div>
+    <div class="bottom">
+      <div class="cats3" data-cats></div>
+      <div class="mini">
+        <div class="qrbox" data-qr></div>
+        <p class="join">סורקים ועונים</p>
+        <b data-count="2">0</b><span>תשובות</span>
+      </div>
+    </div>
+    <p class="hint">לחיצה על ← מעלה את השאלה</p>
+  </section>
+
+  <!-- 5. מסקנה 2 -->
+  <section class="slide" data-n="5" data-scene>
+    <div class="concl">
+      <p class="eyebrow">מקום 2 מתוך 3</p>
+      <h2>אין דרך אחת, קצרה ויעילה להפנות</h2>
+      <p class="sub">הרבה לא יודעים איך לפנות אלינו, ונוער וצעירים נופלים בין הכיסאות</p>
+      <div class="scene" data-ballscene></div>
+    </div>
+  </section>
+
+  <!-- 6. תרחיש + שאלה 3 -->
+  <section class="slide" data-n="6" data-activity="3">
+    <div class="act">
+      <div class="main">
+        <p class="eyebrow">מקום 3 מתוך 3</p>
+        <div class="story">
+          <div class="ic" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#15203B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></div>
+          <p>מטפל רוצה לחבר נער למועדון הנוער בפסגת זאב. הוא מוצא מספר טלפון של הרכז, מתקשר ומגלה שהרכז כבר לא עובד שם. הוא לא יודע מי החליף אותו, ואין לו מושג למי לפנות עכשיו.</p>
+        </div>
+        <h2 class="rubik">מה היה יכול לעזור לו?</h2>
+        <div class="cloud" data-cloud="3"></div>
+      </div>
+      <aside class="side">
+        <div class="qrbox" data-qr></div>
+        <p class="join">סורקים ועונים מהטלפון</p>
+        <p class="url" data-url></p>
+        <div class="counter"><b data-count="3">0</b><span>תשובות</span></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 7. מסקנה 3 -->
+  <section class="slide" data-n="7" data-scene>
+    <div class="concl">
+      <p class="eyebrow">מקום 3 מתוך 3</p>
+      <h2>כשלא יודעים מי איש/ת הקשר, דברים יכולים ליפול בין הכיסאות</h2>
+      <div class="scene" data-ballscene></div>
+    </div>
+  </section>
+
+</div></div>
+
+<div class="tools" id="tools">
+  <span class="tag" id="modeTag" hidden>מצב הדגמה</span>
+  <button id="prev" title="הקודם (→)">→</button>
+  <span class="pos" id="pos"></span>
+  <button id="next" title="הבא (←)">←</button>
+  <button id="fs">מסך מלא</button>
+  <button id="joinBtn">דף משתתפים</button>
+  <button id="restore">החזר מוסתרים</button>
+  <button id="clear">נקה תשובות</button>
+  <button id="csv">ייצוא CSV</button>
+  <button id="lock">קוד מנחה</button>
+</div>
+
+<div class="modal" id="pinModal" hidden>
+  <div class="box">
+    <h3>קוד מנחה</h3>
+    <p>עם הקוד, הטלפונים של המשתתפים עוברים לשאלה הנכונה לבד, ואפשר להסתיר ולהזיז תשובות.</p>
+    <input id="pinInput" inputmode="numeric" autocomplete="off" aria-label="קוד מנחה">
+    <p class="err" id="pinErr"></p>
+    <div class="btns"><button class="primary" id="pinOk">כניסה</button><button id="pinSkip">בלי קוד</button></div>
+  </div>
+</div>
+<div class="modal" id="confirmModal" hidden>
+  <div class="box">
+    <h3 id="confirmTitle"></h3>
+    <p id="confirmText"></p>
+    <div class="btns"><button class="primary" id="confirmYes">כן</button><button id="confirmNo">ביטול</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  const G = window.Game, B = G.backend;
+  const stage = document.getElementById("stage");
+  const slides = Array.from(stage.querySelectorAll(".slide"));
+  const N = slides.length;
+  const PIN_KEY = "bein_hakisaot_pin";
+  let pin = null, cur = 1, s4phase = 1, responses = [], typeTimer = null;
+  const joinUrl = new URL("join.html", location.href).toString();
+  const MAIL = "היי, יש לי נער מבית ספר X, שלא מסתדר בבית הספר וצריך עזרה. מי יכול לסייע?";
+  const COLORS = ["#15203B", "#C2441F", "#4A5A8C", "#7A4E2D", "#2F6B5A", "#8C3B5E"];
+
+  /* ---------- scaling ---------- */
+  function fit() {
+    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = "translate(-50%, -50%) scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit); fit();
+
+  /* ---------- static bits ---------- */
+  const CHAIR = '<svg viewBox="0 0 260 330" width="260" height="330" aria-hidden="true"><rect x="196" y="0" width="22" height="200" rx="8" fill="#15203B"/><rect x="20" y="116" width="216" height="26" rx="10" fill="#15203B"/><rect x="34" y="142" width="18" height="188" rx="7" fill="#15203B"/><rect x="196" y="142" width="18" height="188" rx="7" fill="#15203B"/><rect x="58" y="226" width="150" height="12" rx="6" fill="#4A5A8C"/></svg>';
+  document.querySelectorAll("[data-ballscene]").forEach(el => {
+    el.innerHTML = '<div class="floor"></div><div class="chair r">' + CHAIR + '</div><div class="chair l">' + CHAIR + '</div><div class="shadow"></div><div class="q">?</div><div class="ball"></div>';
+  });
+  function makeQr() {
+    let svg = "";
+    try {
+      const qr = qrcode(0, "M"); qr.addData(joinUrl); qr.make();
+      svg = qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true });
+    } catch (e) { svg = '<p style="color:#15203B;font-size:22px;text-align:center">הברקוד לא נטען – היכנסו לקישור</p>'; }
+    document.querySelectorAll("[data-qr]").forEach(el => { el.innerHTML = svg; });
+    document.querySelectorAll("[data-url]").forEach(el => { el.textContent = joinUrl.replace(/^https?:\/\//, ""); });
+  }
+  makeQr();
+  if (B.mode === "demo") document.getElementById("modeTag").hidden = false;
+
+  /* ---------- clouds ---------- */
+  function groups(items) {
+    const m = new Map();
+    items.forEach(r => {
+      const key = G.norm(r.text).toLowerCase().replace(/[.,!?״"'׳]+$/g, "");
+      if (!key) return;
+      if (!m.has(key)) m.set(key, { key, text: G.norm(r.text), ids: [], count: 0, first: r.created_at });
+      const g = m.get(key); g.ids.push(r.id); g.count++;
+    });
+    return Array.from(m.values()).sort((a, b) => b.count - a.count || (a.first < b.first ? -1 : 1));
+  }
+  const seen = new Set();
+  function renderCloud(el, items, opt) {
+    const gs = groups(items);
+    el.textContent = "";
+    if (!gs.length) {
+      const p = document.createElement("p"); p.className = "empty"; p.textContent = opt.empty || "התשובות יופיעו כאן"; el.appendChild(p); return;
+    }
+    const max = gs[0].count;
+    // as answers pile up, words shrink so everything stays on screen
+    const crowd = Math.max(0.55, 1 - Math.max(0, gs.length - opt.room) * 0.012);
+    gs.forEach((g, i) => {
+      const s = document.createElement("span");
+      s.className = "w";
+      const size = (opt.min + (opt.max - opt.min) * Math.sqrt(g.count / max)) * crowd;
+      s.style.fontSize = Math.round(size) + "px";
+      s.style.color = COLORS[(hash(g.key)) % COLORS.length];
+      s.textContent = g.text;
+      if (g.count > 1) { const c = document.createElement("sup"); c.textContent = "×" + g.count; s.appendChild(c); }
+      const sk = opt.tag + "|" + g.key;
+      if (!seen.has(sk)) { seen.add(sk); s.classList.add("pop"); }
+      s.addEventListener("click", (e) => openMenu(e, g, opt));
+      el.appendChild(s);
+    });
+  }
+  function hash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
+
+  function render() {
+    const vis = (a) => responses.filter(r => r.activity === a && !r.hidden);
+    [1, 3].forEach(a => {
+      const el = stage.querySelector('[data-cloud="' + a + '"]');
+      renderCloud(el, vis(a), { min: 34, max: 104, room: 22, tag: "a" + a, activity: a });
+    });
+    const box = stage.querySelector("[data-cats]");
+    box.textContent = "";
+    G.CATEGORIES.forEach(c => {
+      const col = document.createElement("div"); col.className = "catcol";
+      const h = document.createElement("h3");
+      const t = document.createElement("span"); t.textContent = c.label;
+      const items = vis(2).filter(r => r.category === c.id);
+      const n = document.createElement("small"); n.textContent = items.length;
+      h.append(t, n);
+      const cl = document.createElement("div"); cl.className = "cloud";
+      col.append(h, cl); box.appendChild(col);
+      renderCloud(cl, items, { min: 26, max: 58, room: 10, tag: "c" + c.id, activity: 2, category: c.id, empty: "עוד אין" });
+    });
+    [1, 2, 3].forEach(a => stage.querySelectorAll('[data-count="' + a + '"]').forEach(el => { el.textContent = vis(a).length; }));
+    const st = stage.querySelector("[data-stat]");
+    const distinct = groups(vis(1)).length;
+    st.hidden = distinct < 1;
+    st.textContent = "בחדר הזה בלבד עלו " + distinct + " מענים שונים";
+  }
+  B.onResponses((list) => { responses = list || []; render(); });
+
+  /* ---------- host actions ---------- */
+  let menuEl = null;
+  function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+  document.addEventListener("click", (e) => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }, true);
+  function needPin() { if (B.mode === "demo" || pin) return true; askPin(); return false; }
+  function openMenu(e, g, opt) {
+    e.stopPropagation(); closeMenu();
+    menuEl = document.createElement("div"); menuEl.className = "menu";
+    const t = document.createElement("div"); t.className = "t"; t.textContent = g.text; menuEl.appendChild(t);
+    const add = (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.onclick = async () => { closeMenu(); if (!needPin()) return; try { await fn(); } catch (err) { flash("הפעולה נכשלה"); } }; menuEl.appendChild(b); };
+    add("הסתרה מהמסך", () => Promise.all(g.ids.map(id => B.hide(pin, id, true))));
+    if (opt.activity === 2) G.CATEGORIES.filter(c => c.id !== opt.category).forEach(c => add("העברה ל: " + c.label, () => Promise.all(g.ids.map(id => B.setCategory(pin, id, c.id)))));
+    document.body.appendChild(menuEl);
+    const x = Math.min(e.clientX, window.innerWidth - menuEl.offsetWidth - 10), y = Math.min(e.clientY, window.innerHeight - menuEl.offsetHeight - 10);
+    menuEl.style.left = x + "px"; menuEl.style.top = y + "px";
+  }
+  function flash(msg) { const tag = document.getElementById("modeTag"); const was = tag.hidden, old = tag.textContent; tag.hidden = false; tag.textContent = msg; setTimeout(() => { tag.textContent = old; tag.hidden = was; }, 2500); }
+
+  function confirmBox(title, text) {
+    return new Promise(res => {
+      const m = document.getElementById("confirmModal");
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmText").textContent = text;
+      m.hidden = false;
+      const done = (v) => { m.hidden = true; res(v); };
+      document.getElementById("confirmYes").onclick = () => done(true);
+      document.getElementById("confirmNo").onclick = () => done(false);
+    });
+  }
+  function currentActivity() { return Number(slides[cur - 1].dataset.activity) || 0; }
+  document.getElementById("clear").onclick = async () => {
+    const a = currentActivity();
+    if (!a) { flash("עוברים לשקף של שאלה כדי לנקות אותה"); return; }
+    if (!needPin()) return;
+    if (await confirmBox("לנקות את התשובות?", "כל התשובות לשאלה הזו יימחקו לצמיתות.")) { try { await B.clear(pin, a); seen.clear(); } catch (e) { flash("הניקוי נכשל"); } }
+  };
+  document.getElementById("restore").onclick = async () => {
+    const a = currentActivity(); if (!a) return; if (!needPin()) return;
+    const hid = responses.filter(r => r.activity === a && r.hidden);
+    try { await Promise.all(hid.map(r => B.hide(pin, r.id, false))); } catch (e) { flash("השחזור נכשל"); }
+  };
+  document.getElementById("csv").onclick = () => {
+    const catLabel = (id) => (G.CATEGORIES.find(c => c.id === id) || {}).label || "";
+    const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const rows = [["שאלה", "קטגוריה", "תשובה", "מוסתר", "זמן"]].concat(responses.map(r => [G.ACTIVITIES[r.activity] ? G.ACTIVITIES[r.activity].q : r.activity, catLabel(r.category), r.text, r.hidden ? "כן" : "", r.created_at]));
+    const blob = new Blob(["﻿" + rows.map(r => r.map(esc).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bein-hakisaot-answers.csv"; document.body.appendChild(a); a.click(); a.remove();
+  };
+  document.getElementById("joinBtn").onclick = () => window.open(joinUrl, "_blank");
+  document.getElementById("fs").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
+
+  /* ---------- PIN ---------- */
+  function askPin() {
+    const m = document.getElementById("pinModal"); m.hidden = false;
+    const inp = document.getElementById("pinInput"); inp.value = ""; document.getElementById("pinErr").textContent = ""; setTimeout(() => inp.focus(), 50);
+  }
+  document.getElementById("pinOk").onclick = async () => {
+    const v = document.getElementById("pinInput").value.trim(); if (!v) return;
+    try {
+      if (await B.checkPin(v)) { pin = v; document.getElementById("pinModal").hidden = true; updateLock(); syncState(); }
+      else document.getElementById("pinErr").textContent = "הקוד לא נכון";
+    } catch (e) { document.getElementById("pinErr").textContent = "אין חיבור לשרת"; }
+  };
+  document.getElementById("pinInput").addEventListener("keydown", (e) => { if (e.key === "Enter") document.getElementById("pinOk").click(); e.stopPropagation(); });
+  document.getElementById("pinSkip").onclick = () => { document.getElementById("pinModal").hidden = true; };
+  document.getElementById("lock").onclick = askPin;
+  function updateLock() { document.getElementById("lock").textContent = (B.mode === "demo" || pin) ? "מנחה ✓" : "קוד מנחה"; }
+
+  /* ---------- navigation ---------- */
+  function syncState() { if (B.mode === "demo" || pin) B.setState(pin, cur).catch(() => {}); }
+  function typeMail() {
+    clearInterval(typeTimer);
+    const el = stage.querySelector("[data-type]"); el.textContent = ""; let i = 0;
+    setTimeout(() => { typeTimer = setInterval(() => { el.textContent = MAIL.slice(0, ++i); if (i >= MAIL.length) clearInterval(typeTimer); }, 38); }, 900);
+  }
+  function go(n, opts) {
+    n = Math.max(1, Math.min(N, n));
+    const prev = cur; cur = n;
+    slides.forEach((s, i) => {
+      const on = i === n - 1;
+      s.classList.toggle("on", on);
+      if (!on) s.classList.remove("play");
+    });
+    const s = slides[n - 1];
+    // restart animations
+    void s.offsetWidth; s.classList.add("play");
+    if (s.classList.contains("s4")) {
+      const back = opts && opts.back;
+      s4phase = back ? 2 : 1;
+      s.classList.toggle("phase2", s4phase === 2);
+      if (s4phase === 1) typeMail(); else { clearInterval(typeTimer); stage.querySelector("[data-type]").textContent = MAIL; }
+    }
+    document.getElementById("pos").textContent = n + " / " + N;
+    try { history.replaceState(null, "", "#" + n); } catch (e) {}
+    if (prev !== n || (opts && opts.force)) syncState();
+  }
+  function next() {
+    const s = slides[cur - 1];
+    if (s.classList.contains("s4") && s4phase === 1) { s4phase = 2; clearInterval(typeTimer); stage.querySelector("[data-type]").textContent = MAIL; s.classList.add("phase2"); return; }
+    go(cur + 1);
+  }
+  function prev() {
+    const s = slides[cur - 1];
+    if (s.classList.contains("s4") && s4phase === 2) { s4phase = 1; s.classList.remove("phase2"); return; }
+    go(cur - 1, { back: true });
+  }
+  document.getElementById("next").onclick = next;
+  document.getElementById("prev").onclick = prev;
+  document.addEventListener("keydown", (e) => {
+    if (!document.getElementById("pinModal").hidden || !document.getElementById("confirmModal").hidden) return;
+    if (["ArrowLeft", "PageDown", "ArrowDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowRight", "PageUp", "ArrowUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "f" || e.key === "F") document.getElementById("fs").click();
+    else if (e.key === "Escape") closeMenu();
+  });
+  stage.addEventListener("click", (e) => { if (e.target.closest(".w")) return; if (slides[cur - 1].classList.contains("s4") && s4phase === 1) next(); });
+
+  const start = parseInt((location.hash || "").slice(1), 10);
+  updateLock();
+  go(start >= 1 && start <= N ? start : 1, { force: true });
+  if (B.mode === "live") B.isHost().then(ok => { if (ok) { pin = "host"; updateLock(); syncState(); } else askPin(); });
+})();
+</script>
+</body>
+</html>
