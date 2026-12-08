@@ -47,7 +47,7 @@
   /* word cloud */
   .cloud { flex:1; min-height:0; background:var(--card); border:2px solid var(--line); border-radius:32px; padding:40px; display:flex; flex-wrap:wrap; align-content:center; justify-content:center; gap:14px 34px; overflow:hidden; position:relative; }
   .cloud .empty { color:var(--muted); font-size:34px; font-weight:600; }
-  .w { font-family:'Rubik', 'DejaVu Sans', sans-serif; font-weight:600; line-height:1.1; cursor:pointer; border-radius:14px; padding:2px 8px; transition:font-size .5s ease, background .2s; white-space:normal; text-align:center; }
+  .w { font-family:'Rubik', 'DejaVu Sans', sans-serif; font-weight:600; line-height:1.1; cursor:pointer; border-radius:14px; padding:2px 8px; transition:background .2s; white-space:normal; text-align:center; }
   .w:hover { background:rgba(224,85,47,.08); }
   .w sup { font-size:.42em; color:var(--muted); margin-inline-start:4px; font-weight:700; }
   .w.pop { animation:pop .6s cubic-bezier(.2,1.4,.4,1); }
@@ -360,8 +360,10 @@
     gs.forEach((g, i) => {
       const s = document.createElement("span");
       s.className = "w";
-      const size = (opt.min + (opt.max - opt.min) * Math.sqrt(g.count / max)) * crowd;
-      s.style.fontSize = Math.round(size) + "px";
+      const rel = max > 1 ? Math.sqrt(g.count / max) : 0.5;
+      const lenK = Math.max(0.55, Math.min(1, 1 - (g.text.length - 14) / 120));
+      const size = (opt.min + (opt.max - opt.min) * rel) * lenK;
+      s.dataset.s = size; s.style.fontSize = Math.round(size) + "px";
       s.style.color = COLORS[(hash(g.key)) % COLORS.length];
       s.textContent = g.text;
       if (g.count > 1) { const c = document.createElement("sup"); c.textContent = "×" + g.count; s.appendChild(c); }
@@ -370,6 +372,15 @@
       s.addEventListener("click", (e) => openMenu(e, g, opt));
       el.appendChild(s);
     });
+    fitCloud(el);
+  }
+  // shrink every answer together until the whole cloud fits its box – nothing hidden, nothing overlapping
+  function fitCloud(el) {
+    const ws = el.querySelectorAll(".w");
+    let k = 1;
+    const apply = () => ws.forEach(w => { w.style.fontSize = Math.max(16, Math.round(w.dataset.s * k)) + "px"; });
+    apply();
+    for (let i = 0; i < 24 && el.scrollHeight > el.clientHeight + 2 && k > 0.22; i++) { k *= 0.9; apply(); }
   }
   function hash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
 
