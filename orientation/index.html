@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>חדשנות בחטיבה – ענן מילים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Heebo:wght@400;600;700&display=swap">
+<style>
+:root{--plum:#4a2533;--plum9:#361823;--plum95:#240e16;--dusk:#f6e7d3;--raised:#fbf6ee;--border:#dcc6aa;--gold:#d99a16;--gold-t:#835b04;--t3:#7a5f55}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--dusk);color:var(--plum);font-family:'Heebo',Arial,sans-serif}
+[hidden]{display:none!important}
+/* ---- participant ---- */
+#join{min-height:100dvh;display:flex;flex-direction:column}
+#join header{background:var(--plum);color:var(--dusk);padding:calc(16px + env(safe-area-inset-top)) 18px 14px;display:flex;justify-content:space-between;align-items:center}
+#join header b{font-size:19px}#join header span{font-size:13px;opacity:.8}
+#join .bar{height:5px;background:var(--gold)}
+#join main{flex:1;width:100%;max-width:560px;margin:0 auto;padding:22px 16px 32px;display:flex;flex-direction:column;gap:16px}
+.tabs{display:flex;gap:8px}.tabs button{flex:1;border:2px solid var(--border);background:var(--raised);color:var(--plum);border-radius:12px;padding:10px;font:600 16px 'Heebo',sans-serif}
+.tabs button[aria-pressed=true]{border-color:var(--gold);background:#fde9c2}
+.q{font-family:'Karantina',sans-serif;font-size:44px;line-height:1}
+input.ans{width:100%;border:2px solid var(--border);border-radius:14px;padding:14px;font:500 19px 'Heebo',sans-serif;background:#fff;color:var(--plum)}
+input.ans:focus{outline:none;border-color:var(--plum)}
+button.send{border:0;background:var(--gold);color:var(--plum95);font:700 20px 'Heebo',sans-serif;border-radius:14px;padding:16px;width:100%}
+button.send:disabled{opacity:.45}
+.msg{min-height:22px;font-weight:600;color:#a33}.msg.ok{color:#2e7d4f}
+.mine{display:flex;flex-wrap:wrap;gap:8px}.mine span{background:#fff;border:1px solid var(--border);border-radius:999px;padding:6px 14px}
+.hint{font-size:14px;color:var(--t3)}
+/* ---- host ---- */
+#host{position:fixed;inset:0;background:var(--plum95);display:flex;align-items:center;justify-content:center}
+#stage{width:1600px;height:900px;flex:none;transform-origin:center;padding:56px 72px 40px;display:flex;flex-direction:column;background:var(--dusk);position:relative}
+#stage.dark{background:var(--plum95);color:var(--dusk)}
+.top{display:flex;gap:40px;align-items:flex-end}
+.top .qt{flex:1;font-family:'Karantina',sans-serif;font-size:104px;line-height:.92}
+.top .side{display:flex;flex-direction:column;align-items:center;gap:8px;background:#fff;padding:14px;border-radius:4px}
+.top .side p{font:700 20px 'Heebo';color:var(--plum)}
+.qr svg{display:block;width:200px;height:200px}
+.cnt{font-size:24px;color:var(--t3);margin-top:8px}#stage.dark .cnt{color:#c4ab99}
+.cloud{position:relative;flex:1;margin-top:22px;min-height:0}
+.cloud .w{position:absolute;white-space:nowrap;font-family:'Karantina','Heebo',sans-serif;font-weight:700;line-height:1;transition:left .7s cubic-bezier(.2,.8,.25,1),top .7s cubic-bezier(.2,.8,.25,1),font-size .7s;cursor:pointer;user-select:none}
+.cloud .w.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{opacity:0;transform:scale(.4)}}
+.cloud .w sup{font:600 .28em 'Heebo';opacity:.55;margin-inline-start:.15em}
+.cloud .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--t3)}
+.tools{position:fixed;bottom:12px;left:12px;display:flex;gap:8px;opacity:.25;transition:opacity .2s;z-index:5}
+.tools:hover,.tools:focus-within{opacity:1}
+.tools button{font:600 15px 'Heebo';padding:9px 14px;border-radius:999px;border:1px solid #5a3040;background:#240e16dd;color:var(--dusk);cursor:pointer}
+.menu{position:fixed;z-index:9;background:#fff;border:1px solid var(--border);box-shadow:0 8px 24px #0004;display:flex;flex-direction:column}
+.menu button{font:600 16px 'Heebo';padding:10px 18px;border:0;background:none;text-align:right;cursor:pointer}.menu button:hover{background:#f3e6d4}
+.modal{position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:10}
+.modal div{background:var(--raised);padding:26px;border-radius:8px;display:flex;flex-direction:column;gap:12px;min-width:320px}
+.modal input{font:20px 'Heebo';padding:10px;border:1px solid var(--border)}
+.modal .row{display:flex;gap:8px}.modal button{flex:1;font:700 16px 'Heebo';padding:10px;border:0;background:var(--plum);color:var(--dusk);cursor:pointer}
+.modal .err{color:#a33;min-height:20px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="join" hidden>
+  <header><b>חדשנות בחטיבה</b><span id="st">מתחבר…</span></header><div class="bar"></div>
+  <main>
+    <div class="tabs"><button type="button" data-q="1">שאלה 1</button><button type="button" data-q="2">שאלה 2</button></div>
+    <p class="q" id="jq"></p>
+    <form id="jf"><input class="ans" id="ji" maxlength="40" autocomplete="off" placeholder="מילה או שתיים" aria-labelledby="jq"></form>
+    <button class="send" id="js" type="submit" form="jf" disabled>שליחה</button>
+    <p class="msg" id="jm" role="status"></p>
+    <div class="mine" id="jl"></div>
+    <p class="hint">התשובות אנונימיות. אפשר לשלוח כמה שרוצים.</p>
+  </main>
+</div>
+
+<div id="host" hidden>
+  <div id="stage">
+    <div class="top"><div><div class="qt" id="hq"></div><div class="cnt"><span id="hc">0</span> תשובות</div></div><div class="side"><div class="qr" id="qr"></div><p>סורקים ועונים</p></div></div>
+    <div class="cloud" id="cloud"></div>
+  </div>
+  <div class="tools"><button id="b1" type="button">שאלה 1</button><button id="b2" type="button">שאלה 2</button><button id="bfs" type="button">מסך מלא</button><button id="bundo" type="button">החזר מוסתרים</button><button id="bclr" type="button">נקה תשובות</button><button id="block" type="button">קוד מנחה</button></div>
+</div>
+<div class="modal" id="pinModal" hidden><div><b>קוד מנחה</b><input id="pinIn" inputmode="numeric" autocomplete="off" aria-label="קוד מנחה"><p class="err" id="pinErr"></p><div class="row"><button id="pinOk" type="button">כניסה</button><button id="pinNo" type="button">בלי קוד</button></div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="../config.js"></script>
+<script src="../app.js"></script>
+<script>
+(function(){
+const B=window.Game.backend,norm=window.Game.norm,$=id=>document.getElementById(id);
+/* activity ids 11/12 keep these answers apart from "בין הכיסאות" */
+const Q={1:{a:11,q:'מה לדעתכם עושה תחום החדשנות בחטיבה?'},2:{a:12,q:'למה צריך את תחום החדשנות?'}};
+const P=new URLSearchParams(location.search);
+let q=P.get('q')==='2'?2:1;
+
+/* ---------- participant ---------- */
+if(!P.has('host')){
+  $('join').hidden=false;$('st').textContent=B.mode==='live'?'מחובר':'מצב הדגמה';
+  const KEY='orient_mine';const mine=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+  let sending=false;
+  function render(){$('jq').textContent=Q[q].q;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.q==q));
+    const box=$('jl');box.textContent='';mine().filter(x=>x.q===q).forEach(x=>{const s=document.createElement('span');s.textContent=x.t;box.appendChild(s)});valid()}
+  function valid(){$('js').disabled=sending||!norm($('ji').value)}
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{q=+b.dataset.q;$('jm').textContent='';render()});
+  $('ji').addEventListener('input',valid);
+  $('jf').addEventListener('submit',async e=>{e.preventDefault();const t=norm($('ji').value).slice(0,40);if(!t||sending)return;sending=true;valid();
+    try{await B.submit(Q[q].a,t,null);const m=mine();m.push({q,t});try{localStorage.setItem(KEY,JSON.stringify(m.slice(-60)))}catch(_){}
+      $('ji').value='';$('jm').textContent='נשלח! אפשר לשלוח עוד';$('jm').className='msg ok'}
+    catch(err){$('jm').textContent='לא נשלח – בדקו חיבור ונסו שוב';$('jm').className='msg'}
+    finally{sending=false;render()}});
+  render();return;
+}
+
+/* ---------- host ---------- */
+$('host').hidden=false;
+const stage=$('stage');
+function fit(){const k=Math.min(innerWidth/1600,innerHeight/900);stage.style.transform='scale('+k+')'}
+addEventListener('resize',()=>{fit();draw()});fit();
+
+/* similar answers merge: spelling, final letters, plural, ה/ו/ש prefix, one-letter typos */
+const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+function key(t){return String(t).toLowerCase().replace(/[\u0591-\u05C7]/g,'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim().replace(/[ךםןףץ]/g,c=>FIN[c]).split(' ').map(w=>w.length>4?w.replace(/(ימ|ות)$/,''):w).join(' ')}
+function lev(a,b){if(Math.abs(a.length-b.length)>1)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[a.length][b.length]}
+function same(a,b){if(a===b)return true;const s=x=>x.replace(/^[הוש]/,'');if(a.length>3&&b.length>3&&s(a)===s(b))return true;return Math.min(a.length,b.length)>=5&&lev(a,b)<=1}
+let responses=[];
+function groups(){const gs=[];responses.filter(r=>r.activity===Q[q].a&&!r.hidden).forEach(r=>{const k=key(r.text);if(!k)return;let g=gs.find(g=>same(g.k,k));if(!g){g={k,labels:{},c:0,ids:[]};gs.push(g)}g.c++;g.ids.push(r.id);const l=norm(r.text);g.labels[l]=(g.labels[l]||0)+1});
+  gs.forEach(g=>g.t=Object.entries(g.labels).sort((a,b)=>b[1]-a[1]||a[0].length-b[0].length)[0][0]);return gs.sort((a,b)=>b.c-a.c)}
+
+/* spiral layout: no overlaps, always inside the box; shrinks all words together when crowded */
+const cv=document.createElement('canvas').getContext('2d');
+const PAL=['#4a2533','#d99a16','#6a384b','#835b04','#7a5f55'],PALD=['#f6e7d3','#d99a16','#fecf85','#e8d5c4','#c4ab99'];
+function layout(gs,W,H){const max=gs[0].c,base=Math.min(150,Math.max(70,H/4));
+  for(let sc=1;sc>0.15;sc*=0.88){const placed=[];let ok=true;
+    for(const g of gs){const fs=Math.max(14,Math.round(sc*(30+(base-30)*Math.sqrt(g.c/max))));cv.font=`700 ${fs}px Karantina, Heebo, sans-serif`;
+      const w=cv.measureText(g.t).width+fs*.35+(g.c>1?fs*.3:0),h=fs*.95;let pos=null;
+      for(let i=0;i<3000;i++){const a=i*.21,r=2.2*a,x=W/2+r*Math.cos(a)*1.7-w/2,y=H/2+r*Math.sin(a)-h/2;
+        if(x<4||y<4||x+w>W-4||y+h>H-4)continue;if(placed.every(p=>x+w<p.x||p.x+p.w<x||y+h<p.y||p.y+p.h<y)){pos={x,y};break}}
+      if(!pos){ok=false;break}placed.push({x:pos.x,y:pos.y,w,h,fs,g})}
+    if(ok)return placed}return[]}
+const seen=new Set();
+function draw(){const box=$('cloud'),W=box.clientWidth,H=box.clientHeight,gs=groups();
+  $('hc').textContent=gs.reduce((s,g)=>s+g.c,0);
+  if(!gs.length){box.innerHTML='';const e=document.createElement('div');e.className='empty';e.textContent='התשובות יופיעו כאן';box.appendChild(e);return}
+  box.querySelector('.empty')?.remove();const dark=stage.classList.contains('dark'),keep=new Set();
+  layout(gs,W,H).forEach((p,i)=>{const id=q+'|'+p.g.k;let el=[...box.children].find(e=>e.dataset.k===id);
+    if(!el){el=document.createElement('div');el.className='w';el.dataset.k=id;box.appendChild(el);if(!seen.has(id)){seen.add(id);el.classList.add('pop')}}
+    el.textContent=p.g.t;if(p.g.c>1){const s=document.createElement('sup');s.textContent=p.g.c;el.appendChild(s)}
+    el.style.fontSize=p.fs+'px';el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.color=(dark?PALD:PAL)[i%5];el.onclick=e=>menu(e,p.g);keep.add(id)});
+  [...box.children].forEach(e=>{if(!keep.has(e.dataset.k))e.remove()})}
+function show(n){q=n;stage.classList.toggle('dark',n===2);$('hq').textContent=Q[n].q;$('cloud').innerHTML='';
+  const qr=qrcode(0,'M');qr.addData(location.origin+location.pathname+'?q='+n);qr.make();$('qr').innerHTML=qr.createSvgTag({cellSize:6,margin:0,scalable:true});
+  try{history.replaceState(null,'','?host&q='+n)}catch(e){}draw()}
+
+/* host controls (same PIN as בין הכיסאות) */
+let pin=null;
+const needPin=()=>{if(B.mode==='demo'||pin)return true;$('pinModal').hidden=false;$('pinIn').value='';$('pinErr').textContent='';setTimeout(()=>$('pinIn').focus(),50);return false};
+$('pinOk').onclick=async()=>{const v=$('pinIn').value.trim();if(!v)return;try{if(await B.checkPin(v)){pin=v;$('pinModal').hidden=true;lock()}else $('pinErr').textContent='הקוד לא נכון'}catch(e){$('pinErr').textContent='אין חיבור לשרת'}};
+$('pinIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('pinOk').click()});
+$('pinNo').onclick=()=>$('pinModal').hidden=true;$('block').onclick=()=>{pin=null;needPin()};
+function lock(){$('block').textContent=(B.mode==='demo'||pin)?'מנחה ✓':'קוד מנחה'}
+let mEl=null;function closeMenu(){mEl?.remove();mEl=null}
+function menu(e,g){e.stopPropagation();closeMenu();mEl=document.createElement('div');mEl.className='menu';mEl.style.left=e.clientX+'px';mEl.style.top=e.clientY+'px';
+  const b=document.createElement('button');b.textContent='הסתרה מהמסך';b.onclick=async()=>{closeMenu();if(!needPin())return;try{await Promise.all(g.ids.map(id=>B.hide(pin,id,true)))}catch(_){}};mEl.appendChild(b);document.body.appendChild(mEl)}
+addEventListener('click',closeMenu);
+$('bundo').onclick=async()=>{if(!needPin())return;const hid=responses.filter(r=>r.activity===Q[q].a&&r.hidden);try{await Promise.all(hid.map(r=>B.hide(pin,r.id,false)))}catch(_){}};
+let armed=0;$('bclr').onclick=async()=>{if(!needPin())return;if(Date.now()-armed>3000){armed=Date.now();$('bclr').textContent='בטוח? לחצו שוב';setTimeout(()=>$('bclr').textContent='נקה תשובות',3000);return}
+  try{await B.clear(pin,Q[q].a)}catch(_){}$('bclr').textContent='נקה תשובות'};
+$('b1').onclick=()=>show(1);$('b2').onclick=()=>show(2);
+$('bfs').onclick=()=>{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?.())?.catch?.(()=>{})};
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='1')show(1);if(e.key==='2')show(2);if(e.key==='f'||e.key==='F')$('bfs').click()});
+B.onResponses(list=>{responses=list||[];draw()});
+if(B.mode==='live')B.isHost().then(ok=>{if(ok)pin='host';lock()});else lock();
+document.fonts?.ready.then(draw);
+show(q);
+})();
+</script>
+</body>
+</html>
