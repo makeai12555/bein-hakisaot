@@ -120,7 +120,7 @@ addEventListener('resize',()=>{fit();draw()});fit();
 
 /* similar answers merge: spelling, final letters, plural, ה/ו/ש prefix, one-letter typos */
 const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
-function key(t){return String(t).toLowerCase().replace(/[\u0591-\u05C7]/g,'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim().replace(/[ךםןףץ]/g,c=>FIN[c]).split(' ').map(w=>w.length>4?w.replace(/(ימ|ות)$/,''):w).join(' ')}
+function key(t){return String(t).toLowerCase().replace(/[\u0591-\u05C7]/g,'').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim().replace(/[ךםןףץ]/g,c=>FIN[c]).split(' ').map(w=>w.length>4?w.replace(/(ימ|ות)$/,''):w).map(w=>w.length>3?w.replace(/ה$/,''):w).join(' ')}
 function lev(a,b){if(Math.abs(a.length-b.length)>1)return 9;const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]==b[j-1]?0:1));return d[a.length][b.length]}
 function same(a,b){if(a===b)return true;const s=x=>x.replace(/^[הוש]/,'');if(a.length>3&&b.length>3&&s(a)===s(b))return true;return Math.min(a.length,b.length)>=5&&lev(a,b)<=1}
 let responses=[];
