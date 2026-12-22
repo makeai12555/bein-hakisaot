@@ -31,13 +31,20 @@ button.send:disabled{opacity:.45}
 #host{position:fixed;inset:0;background:var(--plum95);display:flex;align-items:center;justify-content:center}
 #stage{width:1600px;height:900px;flex:none;transform-origin:center;padding:56px 72px 62px;display:flex;flex-direction:column;background:var(--dusk);position:relative;overflow:hidden}
 #stage>*{position:relative}#stage>.glow,#stage>.sky,#stage>.toast{position:absolute}
+#stage{transition:background-color .7s ease,color .7s ease}
 #stage.dark{background:var(--plum95);color:var(--dusk)}
+.qin{animation:qin .7s cubic-bezier(.2,.8,.25,1)}@keyframes qin{from{opacity:0;transform:translateY(28px)}}
+.qtabs button{transition:background-color .3s,color .3s,transform .2s}.qtabs button:hover{transform:translateY(-2px)}
 .top{display:flex;gap:40px;align-items:flex-end}
 .top .qt{flex:1;font-family:'Karantina',sans-serif;font-size:104px;line-height:.92}
 .top .side{display:flex;flex-direction:column;align-items:center;gap:8px;background:#fff;padding:14px;border-radius:4px}
 .top .side p{font:700 20px 'Heebo';color:var(--plum)}
 .qr svg{display:block;width:220px;height:220px}
 .cnt{display:inline-flex;align-items:baseline;gap:8px;font:600 24px 'Heebo';color:var(--t3);margin-top:14px}.cnt b{font:700 48px/1 'Karantina';color:var(--gold-t)}#stage.dark .cnt{color:#c4ab99}#stage.dark .cnt b{color:var(--gold)}
+.qtabs{display:flex;gap:10px;margin-bottom:14px}
+.qtabs button{font:700 22px 'Heebo';padding:6px 22px;border-radius:999px;border:2px solid var(--border);background:transparent;color:var(--t3);cursor:pointer}
+.qtabs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--plum95)}
+#stage.dark .qtabs button{border-color:#5a3040;color:#c4ab99}#stage.dark .qtabs button[aria-pressed=true]{color:var(--plum95);border-color:var(--gold)}
 .cloud{position:relative;flex:1;margin-top:22px;min-height:0}
 .cloud .w{position:absolute;white-space:nowrap;font-family:'Karantina','Heebo',sans-serif;font-weight:700;line-height:1;transition:left .8s cubic-bezier(.2,.8,.25,1),top .8s cubic-bezier(.2,.8,.25,1),font-size .8s cubic-bezier(.3,1.4,.5,1);cursor:pointer;user-select:none}
 .cloud .w .in{display:inline-flex;align-items:flex-start;animation:float var(--d,5s) ease-in-out var(--dl,0s) infinite alternate}
@@ -92,7 +99,7 @@ button.send:disabled{opacity:.45}
   <div id="stage">
     <div class="glow"></div>
     <svg class="sky" viewBox="0 0 1600 90" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 90V70h60V52h30v18h40V40h22v-14h8v14h22v50h30V58h50v-8h12V30a28 28 0 0 1 56 0v20h12v8h50v32h40V46h16V20h6v26h16v44h60V62h28V36l18-16 18 16v26h28v28h50V56h70v34h40V44h20V24h4v20h20v46h70V60h24V48h40v12h24v30h50V40a40 40 0 0 1 80 0v50h40V64h30V30h10V14h4v16h10v34h30v26h60V54h80v36h40V48h18v-8h20v8h18v42h70V66h40v24z"/></svg>
-    <div class="top"><div><div class="qt" id="hq"></div><div class="cnt"><b id="hc">0</b> תשובות</div></div><div class="side"><div class="qr" id="qr"></div><p>סורקים ועונים</p></div></div>
+    <div class="top"><div><div class="qtabs" id="qtabs"><button type="button" data-n="1">שאלה 1</button><button type="button" data-n="2">שאלה 2</button></div><div class="qt" id="hq"></div><div class="cnt"><b id="hc">0</b> תשובות</div></div><div class="side"><div class="qr" id="qr"></div><p>סורקים ועונים</p></div></div>
     <div class="cloud" id="cloud"></div>
   </div>
   <div class="tools"><button id="b1" type="button">שאלה 1</button><button id="b2" type="button">שאלה 2</button><button id="bfs" type="button">מסך מלא</button><button id="bundo" type="button">החזר מוסתרים</button><button id="bclr" type="button">נקה תשובות</button><button id="block" type="button">קוד מנחה</button></div>
@@ -181,9 +188,9 @@ function draw(){const box=$('cloud'),W=box.clientWidth,H=box.clientHeight,gs=gro
     if(fresh)requestAnimationFrame(()=>sparks(el,col))});
   [...box.children].forEach(e=>{if(e.classList.contains('w')&&!keep.has(e.dataset.k))e.remove()});
   if(newest)toast(newest);first=false}
-function show(n){q=n;first=true;stage.classList.toggle('dark',n===2);$('hq').textContent=Q[n].q;$('cloud').innerHTML='';
+function show(n){q=n;first=true;document.querySelectorAll('#qtabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n));stage.classList.toggle('dark',n===2);$('hq').textContent=Q[n].q;for(const el of [$('hq'),$('qr').parentNode]){el.classList.remove('qin');void el.offsetWidth;el.classList.add('qin')}$('cloud').innerHTML='';
   const qr=qrcode(0,'M');qr.addData(location.origin+location.pathname+'?q='+n);qr.make();$('qr').innerHTML=qr.createSvgTag({cellSize:6,margin:0,scalable:true});
-  try{history.replaceState(null,'','?host&q='+n)}catch(e){}draw()}
+  try{history.replaceState(null,'','?host')}catch(e){}draw()}
 
 /* host controls (same PIN as בין הכיסאות) */
 let pin=null;
@@ -199,6 +206,7 @@ addEventListener('click',closeMenu);
 $('bundo').onclick=async()=>{if(!needPin())return;const hid=responses.filter(r=>r.activity===Q[q].a&&r.hidden);try{await Promise.all(hid.map(r=>B.hide(pin,r.id,false)))}catch(_){}};
 let armed=0;$('bclr').onclick=async()=>{if(!needPin())return;if(Date.now()-armed>3000){armed=Date.now();$('bclr').textContent='בטוח? לחצו שוב';setTimeout(()=>$('bclr').textContent='נקה תשובות',3000);return}
   try{await B.clear(pin,Q[q].a)}catch(_){}$('bclr').textContent='נקה תשובות'};
+document.querySelectorAll('#qtabs button').forEach(b=>b.onclick=()=>show(+b.dataset.n));
 $('b1').onclick=()=>show(1);$('b2').onclick=()=>show(2);
 $('bfs').onclick=()=>{const d=document.documentElement;(document.fullscreenElement?document.exitFullscreen():d.requestFullscreen?.())?.catch?.(()=>{})};
 addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(e.key==='1')show(1);if(e.key==='2')show(2);if(e.key==='f'||e.key==='F')$('bfs').click()});
